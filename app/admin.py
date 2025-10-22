@@ -1,3 +1,7 @@
 from django.contrib import admin
+from .models import Cours, Etudiant, Presence, CahierTexte
 
-# Register your models here.
+admin.site.register(Cours)
+admin.site.register(Etudiant)
+admin.site.register(Presence)
+admin.site.register(CahierTexte)

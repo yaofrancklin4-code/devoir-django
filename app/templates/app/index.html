@@ -1,37 +1,228 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ma première page HTML</title>
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-        background-color: #f3f3f3;
-        text-align: center;
-        margin-top: 50px;
-      }
-      h1 {
-        color: #0078d7;
-      }
-      button {
-        padding: 10px 20px;
-        background-color: #0078d7;
-        border: none;
-        border-radius: 5px;
-        color: white;
-        cursor: pointer;
-      }
-      button:hover {
-        background-color: #005fa3;
-      }
-    </style>
+    <title>Gestion Scolaire</title>
+    <link rel="stylesheet" href="{% static 'app/style.css' %}" />
   </head>
   <body>
-    <h1>Test affichage template</h1>
-    <p>Ceci est un petit exemple de page HTML avec un peu de style.</p>
-    <button onclick="alert('Salut  !')">Clique ici</button>
-    <p>Pour lancer le serveur, utilisez la commande suivante :</p>
-    <code>python manage.py runserver</code>
+    <!-- ...le reste du code... -->
+    <header>
+      <h1>Gestion Scolaire</h1>
+      <nav>
+        <button onclick="showSection('cours')">Cours</button>
+        <button onclick="showSection('etudiants')">Étudiants</button>
+        <button onclick="showSection('appel')">Appel</button>
+        <button onclick="showSection('cahier')">Cahier de texte</button>
+      </nav>
+    </header>
+    <main>
+      <section id="cours" class="active">
+        <h2>Gestion des cours</h2>
+        <form id="formCours">
+          <input
+            type="text"
+            id="nomCours"
+            placeholder="Nom du cours"
+            required
+          />
+          <textarea
+            id="descCours"
+            placeholder="Description"
+            required
+          ></textarea>
+          <button type="submit">Ajouter le cours</button>
+        </form>
+        <ul id="listeCours"></ul>
+      </section>
+      <section id="etudiants">
+        <h2>Inscription des étudiants</h2>
+        <form id="formEtudiant">
+          <input type="text" id="matricule" placeholder="Matricule" required />
+          <input type="text" id="nomEt" placeholder="Nom" required />
+          <input type="text" id="prenomEt" placeholder="Prénom" required />
+          <input type="email" id="emailEt" placeholder="Email" required />
+          <select id="coursEt" required>
+            <option value="">Sélectionner un cours</option>
+          </select>
+          <button type="submit">Inscrire</button>
+        </form>
+        <ul id="listeEtudiants"></ul>
+      </section>
+      <section id="appel">
+        <h2>Appel (Présences)</h2>
+        <form id="formAppel">
+          <select id="coursAppel" required>
+            <option value="">Sélectionner un cours</option>
+          </select>
+          <select id="etudiantAppel" required>
+            <option value="">Sélectionner un étudiant</option>
+          </select>
+          <label><input type="checkbox" id="present" /> Présent</label>
+          <button type="submit">Enregistrer</button>
+        </form>
+        <ul id="listeAppel"></ul>
+      </section>
+      <section id="cahier">
+        <h2>Cahier de texte</h2>
+        <form id="formCahier">
+          <select id="coursCahier" required>
+            <option value="">Sélectionner un cours</option>
+          </select>
+          <textarea
+            id="contenuCahier"
+            placeholder="Contenu du cours du jour"
+            required
+          ></textarea>
+          <button type="submit">Enregistrer</button>
+        </form>
+        <ul id="listeCahier"></ul>
+      </section>
+    </main>
+    <script>
+      let cours = [],
+        etudiants = [],
+        presences = [],
+        cahier = [];
+
+      function showSection(id) {
+        document
+          .querySelectorAll("section")
+          .forEach((s) => s.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+      }
+
+      // Cours
+      document.getElementById("formCours").onsubmit = function (e) {
+        e.preventDefault();
+        let nom = nomCours.value.trim(),
+          desc = descCours.value.trim();
+        if (!nom || !desc) return;
+        cours.push({ id: cours.length + 1, nom, desc });
+        afficherCours();
+        majSelectCours();
+        this.reset();
+      };
+      function afficherCours() {
+        listeCours.innerHTML = cours
+          .map((c) => `<li>${c.nom} : ${c.desc}</li>`)
+          .join("");
+      }
+      function majSelectCours() {
+        let options =
+          '<option value="">Sélectionner un cours</option>' +
+          cours
+            .map((c) => `<option value="${c.id}">${c.nom}</option>`)
+            .join("");
+        coursEt.innerHTML = options;
+        coursAppel.innerHTML = options;
+        coursCahier.innerHTML = options;
+      }
+
+      // Étudiants
+      document.getElementById("formEtudiant").onsubmit = function (e) {
+        e.preventDefault();
+        let matricule = matricule.value.trim(),
+          nom = nomEt.value.trim(),
+          prenom = prenomEt.value.trim(),
+          email = emailEt.value.trim(),
+          idCours = parseInt(coursEt.value);
+        if (!matricule || !nom || !prenom || !email || !idCours) return;
+        etudiants.push({
+          id: etudiants.length + 1,
+          matricule,
+          nom,
+          prenom,
+          email,
+          idCours,
+        });
+        afficherEtudiants();
+        majSelectEtudiants();
+        this.reset();
+      };
+      function afficherEtudiants() {
+        listeEtudiants.innerHTML = etudiants
+          .map((e) => {
+            let c = cours.find((cs) => cs.id === e.idCours);
+            return `<li>${e.prenom} ${e.nom} (${e.matricule}) - ${
+              c ? c.nom : ""
+            }</li>`;
+          })
+          .join("");
+      }
+      function majSelectEtudiants() {
+        let options =
+          '<option value="">Sélectionner un étudiant</option>' +
+          etudiants
+            .map((e) => `<option value="${e.id}">${e.prenom} ${e.nom}</option>`)
+            .join("");
+        etudiantAppel.innerHTML = options;
+      }
+
+      // Appel
+      document.getElementById("formAppel").onsubmit = function (e) {
+        e.preventDefault();
+        let idCours = parseInt(coursAppel.value),
+          idEt = parseInt(etudiantAppel.value),
+          present = present.checked;
+        if (!idCours || !idEt) return;
+        presences.push({
+          id: presences.length + 1,
+          idCours,
+          idEt,
+          present,
+          date: new Date().toLocaleDateString(),
+        });
+        afficherAppel();
+        this.reset();
+      };
+      function afficherAppel() {
+        listeAppel.innerHTML = presences
+          .map((p) => {
+            let et = etudiants.find((e) => e.id === p.idEt),
+              c = cours.find((cs) => cs.id === p.idCours);
+            return `<li>${et ? et.prenom + " " + et.nom : ""} — ${
+              c ? c.nom : ""
+            } — ${p.date} — ${p.present ? "Présent" : "Absent"}</li>`;
+          })
+          .join("");
+      }
+
+      // Cahier de texte
+      document.getElementById("formCahier").onsubmit = function (e) {
+        e.preventDefault();
+        let idCours = parseInt(coursCahier.value),
+          contenu = contenuCahier.value.trim();
+        if (!idCours || !contenu) return;
+        cahier.push({
+          id: cahier.length + 1,
+          idCours,
+          contenu,
+          date: new Date().toLocaleDateString(),
+        });
+        afficherCahier();
+        this.reset();
+      };
+      function afficherCahier() {
+        listeCahier.innerHTML = cahier
+          .map((c) => {
+            let coursNom =
+              cours.find((cs) => cs.id === c.idCours)?.nom || "Inconnu";
+            return `<li>${coursNom} — ${c.date} : ${c.contenu}</li>`;
+          })
+          .join("");
+      }
+
+      window.onload = function () {
+        afficherCours();
+        afficherEtudiants();
+        afficherAppel();
+        afficherCahier();
+        majSelectCours();
+        majSelectEtudiants();
+      };
+    </script>
   </body>
 </html>
